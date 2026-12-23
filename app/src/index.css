@@ -26,6 +26,10 @@
     @apply min-w-0;
   }
 
+  .textarea {
+    @apply border border-border bg-background;
+  }
+
   .alert {
     @apply border border-border bg-background;
   }
@@ -42,15 +46,23 @@
     @apply border border-border bg-surface;
   }
 
-  .tabs__indicator {
-    @apply bg-accent rounded-2xl;
+  /* Tabs */
+  .tabs__list {
+    @apply bg-background border border-border rounded-xl p-1;
   }
+
+  .tabs__tab {
+    @apply rounded-lg gap-[0.5rem] transition-colors;
+  }
+
   .tabs__tab[aria-selected="true"] {
     @apply text-accent-foreground;
   }
-  .tabs__list {
-    @apply bg-background border border-border;
+
+  .tabs__indicator {
+    @apply bg-accent rounded-lg;
   }
+
   .tabs__panel {
     @apply mt-[2rem];
   }

@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-BLXQ4ufn.js";import{E as t}from"./lucide-react-CxdWgHd7.js";var n=e(t(),1),r=function(e){return e.LIGHT=`LIGHT`,e.DARK=`DARK`,e.SYSTEM=`SYSTEM`,e}({}),i={themeOption:r.SYSTEM,appliedTheme:r.LIGHT,setTheme(){}},a=n.createContext(i);export{r as n,a as t};

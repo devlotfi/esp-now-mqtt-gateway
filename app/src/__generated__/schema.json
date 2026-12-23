@@ -722,6 +722,148 @@
             "example": "sleepy/sensor1/data"
           }
         }
+      },
+      "BackupDocument": {
+        "type": "object",
+        "required": ["version"],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "enum": [1],
+            "example": 1
+          },
+          "auth": {
+            "type": "object",
+            "properties": {
+              "passwordSalt": {
+                "type": "string",
+                "pattern": "^[a-fA-F0-9]{32}$"
+              },
+              "passwordHash": {
+                "type": "string",
+                "pattern": "^[a-fA-F0-9]{64}$"
+              }
+            },
+            "required": ["passwordSalt", "passwordHash"]
+          },
+          "network": {
+            "type": "object",
+            "properties": {
+              "ipAssignment": {
+                "type": "string",
+                "enum": ["DHCP", "STATIC"]
+              },
+              "staticConfig": {
+                "type": "object",
+                "properties": {
+                  "ip": { "type": "string" },
+                  "gateway": { "type": "string" },
+                  "subnet": { "type": "string" },
+                  "dns": { "type": "string" }
+                },
+                "required": ["ip", "gateway", "subnet", "dns"]
+              }
+            },
+            "required": ["ipAssignment"]
+          },
+          "timezone": {
+            "type": "object",
+            "properties": {
+              "isSet": { "type": "boolean" },
+              "timezonePosix": { "type": "string" },
+              "iana": { "type": "string" }
+            },
+            "required": ["isSet"]
+          },
+          "grafana": {
+            "type": "object",
+            "properties": {
+              "isSet": { "type": "boolean" },
+              "url": { "type": "string" },
+              "instanceId": { "type": "string" },
+              "apiKey": { "type": "string" }
+            },
+            "required": ["isSet"]
+          },
+          "mqtt": {
+            "type": "object",
+            "properties": {
+              "isSet": { "type": "boolean" },
+              "url": { "type": "string" },
+              "clientId": { "type": "string" },
+              "useAuth": { "type": "boolean" },
+              "username": { "type": "string" },
+              "password": { "type": "string" },
+              "useSleepyPeerDiscovery": { "type": "boolean" },
+              "discoveryRequestTopic": { "type": "string" },
+              "discoveryResponseTopic": { "type": "string" }
+            },
+            "required": ["isSet"]
+          },
+          "notifications": {
+            "type": "object",
+            "properties": {
+              "isSet": { "type": "boolean" },
+              "apiUrl": { "type": "string" },
+              "apiSecret": { "type": "string" }
+            },
+            "required": ["isSet"]
+          },
+          "espNow": {
+            "type": "object",
+            "properties": {
+              "mac": { "type": "string" },
+              "channel": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 13
+              },
+              "pmk": {
+                "type": "string",
+                "pattern": "^[a-fA-F0-9]{32}$"
+              }
+            },
+            "required": ["mac", "channel"]
+          },
+          "peers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "format": "uuid" },
+                "name": { "type": "string" },
+                "mac": { "type": "string" },
+                "lmk": {
+                  "type": "string",
+                  "pattern": "^[a-fA-F0-9]{32}$"
+                },
+                "topics": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                }
+              },
+              "required": ["name", "mac", "lmk"]
+            }
+          },
+          "sleepyPeers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string", "format": "uuid" },
+                "name": { "type": "string" },
+                "mac": { "type": "string" },
+                "lmk": {
+                  "type": "string",
+                  "pattern": "^[a-fA-F0-9]{32}$"
+                },
+                "commandTopic": { "type": "string" },
+                "dataTopic": { "type": "string" }
+              },
+              "required": ["name", "mac", "lmk", "commandTopic", "dataTopic"]
+            }
+          }
+        }
       }
     }
   },
@@ -1480,6 +1622,94 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/backup": {
+      "get": {
+        "summary": "Export device configuration backup",
+        "description": "Exports all device configuration sections as a JSON backup file.",
+        "tags": ["Backup"],
+        "responses": {
+          "200": {
+            "description": "Backup exported successfully",
+            "headers": {
+              "Content-Disposition": {
+                "description": "Attachment filename",
+                "schema": {
+                  "type": "string",
+                  "example": "attachment; filename=\"gateway-backup.json\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDocument"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Import device configuration backup",
+        "description": "Validates and imports a backup. All sections are validated before anything is written. After successful import, the device reboots. At least one configuration section must be provided.",
+        "tags": ["Backup"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BackupDocument"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Backup imported successfully. Device reboot initiated."
+          },
+          "400": {
+            "description": "Invalid backup, unsupported version, or empty configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "INVALID_REQUEST"
+                    },
+                    "detail": {
+                      "type": "string",
+                      "example": "network.staticConfig.ip"
+                    }
+                  },
+                  "required": ["error", "detail"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error, such as insufficient memory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "INTERNAL_ERROR"
+                    },
+                    "detail": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }

@@ -1,6 +1,6 @@
-import type { AppTranslation } from "../types/app-translation";
+import type { EN } from "./en";
 
-export const AR: AppTranslation = {
+export const AR: typeof EN = {
   peers: "الأجهزة المتصلة",
   settings: "الإعدادات",
   auth: "المصادقة",
@@ -92,6 +92,9 @@ export const AR: AppTranslation = {
   noMetricsConfig2:
     "لم تقم بإعداد المقاييس الخاصة بك، ولن تتمكن الأجهزة النظيرة من حفظ المقاييس.",
   timezone: "المنطقة الزمنية",
+  backup: "النسخ الاحتياطي",
+  currentSettings: "الإعدادات الحالية",
+  applySettings: "تطبيق الإعدادات",
 
   discoveryRequestTopic: "موضوع طلب الاكتشاف",
   discoveryResponseTopic: "موضوع استجابة الاكتشاف",

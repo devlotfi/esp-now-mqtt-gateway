@@ -1,6 +1,6 @@
-import type { AppTranslation } from "../types/app-translation";
+import type { EN } from "./en";
 
-export const FR: AppTranslation = {
+export const FR: typeof EN = {
   peers: "Appareils pairs",
   settings: "Paramètres",
   auth: "Authentification",
@@ -93,6 +93,9 @@ export const FR: AppTranslation = {
   noMetricsConfig2:
     "Vous n'avez pas configuré vos métriques, les appareils pairs ne pourront pas enregistrer les métriques.",
   timezone: "Fuseau horaire",
+  backup: "Sauvegarde",
+  currentSettings: "Paramètres actuels",
+  applySettings: "Appliquer les paramètres",
 
   discoveryRequestTopic: "Sujet de requête de découverte",
   discoveryResponseTopic: "Sujet de réponse de découverte",

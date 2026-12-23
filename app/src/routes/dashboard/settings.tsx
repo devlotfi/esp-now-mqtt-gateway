@@ -9,6 +9,7 @@ import NetworkSettings from "../../components/settings/network-settings";
 import EspNowSettings from "../../components/settings/esp-now-settings";
 import MetricsSettings from "../../components/settings/metrics-settings";
 import TimezoneSettings from "../../components/settings/timezone-settings";
+import BackupSettings from "../../components/settings/backup-settings";
 
 export const Route = createFileRoute("/dashboard/settings")({
   component: RouteComponent,
@@ -27,6 +28,7 @@ function RouteComponent() {
             <DisplaySettings></DisplaySettings>
             <MqttSettings></MqttSettings>
             <NotificationsSettings></NotificationsSettings>
+            <BackupSettings></BackupSettings>
           </div>
           <div className="flex flex-1 flex-col gap-[1rem]">
             <NetworkSettings></NetworkSettings>

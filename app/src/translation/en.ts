@@ -1,6 +1,4 @@
-import type { AppTranslation } from "../types/app-translation";
-
-export const EN: AppTranslation = {
+export const EN = {
   peers: "Peer devices",
   settings: "Settings",
   auth: "Authentication",
@@ -93,6 +91,9 @@ export const EN: AppTranslation = {
   noMetricsConfig2:
     "You have not configured you metrics, peer devices will not be able to save metrics",
   timezone: "Timezone",
+  backup: "Backup",
+  currentSettings: "Current Settings",
+  applySettings: "Apply Settings",
 
   discoveryRequestTopic: "Discovery request topic",
   discoveryResponseTopic: "Discovery response topic",

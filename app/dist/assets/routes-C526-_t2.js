@@ -1,0 +1,1 @@
+import{t as e}from"./useNavigate-DsD4_161.js";import{j as t}from"./heroui-CYGvRla5.js";var n=t();function r(){return n.jsx(e,{to:`/login`})}export{r as component};

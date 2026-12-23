@@ -10,23 +10,19 @@
 static void resetEthernet()
 {
   Serial.println("WATCHDOG: Resetting W5500...");
+  ethernetConnected = false;
+  ETH.end(); // tear down driver, netif, SPI device
+
   pinMode(WIZNET_RESET_PIN, OUTPUT);
   digitalWrite(WIZNET_RESET_PIN, LOW);
-  delay(200);
+  vTaskDelay(pdMS_TO_TICKS(200));
   digitalWrite(WIZNET_RESET_PIN, HIGH);
-  delay(500);
+  vTaskDelay(pdMS_TO_TICKS(500));
 
-  NetworkData *networkData = loadNetworkData();
-  ETH.begin(ETH_PHY_W5500, 1, WIZNET_CS_PIN, WIZNET_INT_PIN, WIZNET_RESET_PIN, SPI2_HOST,
-            WIZNET_SCLK_PIN, WIZNET_MISO_PIN, WIZNET_MOSI_PIN);
-  if (networkData->ipAssignment == IPAssignment::STATIC)
-  {
-    ETH.config(IPAddress(networkData->ip),
-               IPAddress(networkData->gateway),
-               IPAddress(networkData->subnet),
-               IPAddress(networkData->dns));
-  }
-  Serial.println("WATCHDOG: ETH re-initialised, waiting for link...");
+  bool ok = ETH.begin(ETH_PHY_W5500, 1, WIZNET_CS_PIN, WIZNET_INT_PIN, WIZNET_RESET_PIN,
+                      SPI2_HOST, WIZNET_SCLK_PIN, WIZNET_MISO_PIN, WIZNET_MOSI_PIN);
+  Serial.printf("WATCHDOG: ETH.begin -> %d\n", ok);
+  // then re-apply static config as you do now
 }
 
 static void connectivityWatchdogTask(void *pvParameters)

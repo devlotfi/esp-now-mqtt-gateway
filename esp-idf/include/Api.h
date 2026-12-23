@@ -23,6 +23,7 @@
 #include "controllers/GrafanaController.h"
 #include "controllers/MqttController.h"
 #include "middlewares/JwtMiddleware.h"
+#include "controllers/BackupController.h"
 
 static AsyncWebServer server(80);
 static AsyncCorsMiddleware cors;
@@ -71,6 +72,9 @@ void setupServer()
   server.on(AsyncURIMatcher::exact("/api/sleepy-peers"), HTTP_GET, SleepyPeerController::sleepyPeers).addMiddleware(&jwtAuth);
   server.on(AsyncURIMatcher::exact("/api/sleepy-peers"), HTTP_POST, SleepyPeerController::addSleepyPeer).addMiddleware(&jwtAuth);
   server.on(AsyncURIMatcher::regex("^/api/sleepy-peers/([0-9a-fA-F-]{36})$"), HTTP_DELETE, SleepyPeerController::deleteSleepyPeer).addMiddleware(&jwtAuth);
+
+  server.on(AsyncURIMatcher::exact("/api/backup"), HTTP_GET, BackupController::exportConfig).addMiddleware(&jwtAuth);
+  server.on(AsyncURIMatcher::exact("/api/backup"), HTTP_POST, BackupController::importConfig).addMiddleware(&jwtAuth);
 
   server.begin();
 }
