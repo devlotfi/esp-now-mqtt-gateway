@@ -118,6 +118,7 @@ A few practical examples
 Some images of the final build
 
 <img src="https://raw.githubusercontent.com/devlotfi/esp-now-mqtt-gateway/main/github-assets/build-1.jpg">
+<img src="https://raw.githubusercontent.com/devlotfi/esp-now-mqtt-gateway/main/github-assets/build-2.jpg">
 
 # Web App
 

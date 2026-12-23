@@ -128,8 +128,16 @@ void setupNetwork()
 
   Network.onEvent(WiFiEvent);
 
-  ETH.begin(ETH_PHY_W5500, 1, WIZNET_CS_PIN, WIZNET_INT_PIN, WIZNET_RESET_PIN, SPI2_HOST,
-            WIZNET_SCLK_PIN, WIZNET_MISO_PIN, WIZNET_MOSI_PIN);
+  ETH.begin(
+      ETH_PHY_W5500,
+      1,
+      WIZNET_CS_PIN,
+      WIZNET_INT_PIN,
+      WIZNET_RESET_PIN,
+      SPI2_HOST,
+      WIZNET_SCLK_PIN,
+      WIZNET_MISO_PIN,
+      WIZNET_MOSI_PIN);
 
   if (networkData->ipAssignment == IPAssignment::STATIC)
   {

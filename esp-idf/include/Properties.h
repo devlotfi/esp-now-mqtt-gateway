@@ -51,12 +51,12 @@
 // ----------------------
 // W5500 Pin Configuration
 // ----------------------
-#define WIZNET_CS_PIN 10
-#define WIZNET_RESET_PIN 9
-#define WIZNET_MISO_PIN 13
-#define WIZNET_MOSI_PIN 11
-#define WIZNET_SCLK_PIN 12
-#define WIZNET_INT_PIN 15
+#define WIZNET_CS_PIN 6
+#define WIZNET_RESET_PIN 5
+#define WIZNET_MISO_PIN 15
+#define WIZNET_MOSI_PIN 16
+#define WIZNET_SCLK_PIN 17
+#define WIZNET_INT_PIN 7
 
 // ----------------------
 // NTP

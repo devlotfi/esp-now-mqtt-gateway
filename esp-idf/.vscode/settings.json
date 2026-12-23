@@ -2,7 +2,8 @@
   "C_Cpp.intelliSenseEngine": "default",
   "idf.extensionActivationMode": "always",
   "idf.openOcdConfigs": ["board/esp32s3-builtin.cfg"],
-  "idf.port": "COM7",
+  "idf.port": "COM6",
+  "idf.monitorBaudRate": "115200",
   "idf.currentSetup": "C:\\esp\\v5.5.6\\esp-idf",
   "idf.customExtraVars": {
     "IDF_TARGET": "esp32s3"
