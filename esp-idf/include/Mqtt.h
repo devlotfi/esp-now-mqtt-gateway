@@ -47,11 +47,17 @@ static void mqttEventHandler(void *args, esp_event_base_t base,
     }
 
     // subscribe to peer topics
-    for (size_t i = 0; i < topicSet.count; i++)
+    for (size_t i = 0; i < topicSet.size(); i++)
     {
-      esp_mqtt_client_subscribe(mqttClient, topicSet.set[i], 1);
+      const char *topic = topicSet.topicAt(i);
+
+      if (topic == nullptr)
+        continue;
+
+      esp_mqtt_client_subscribe(mqttClient, topic, 1);
+
       Serial.print("MQTT: Subscribing to -> ");
-      Serial.print(topicSet.set[i]);
+      Serial.print(topic);
       Serial.println();
     }
     break;
@@ -149,8 +155,12 @@ static void mqttEventHandler(void *args, esp_event_base_t base,
 
     for (size_t i = 0; i < mapping->macSet.count; i++)
     {
+      const uint8_t *mac = mapping->macSet.macAt(i);
+      if (mac == nullptr)
+        continue;
+
       bool res = enqueueMessage(
-          mapping->macSet.set[i],
+          mac,
           (const uint8_t *)&espNowMessage,
           sizeof(EspNowMessage));
       if (!res)

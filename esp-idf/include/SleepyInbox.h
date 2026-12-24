@@ -32,6 +32,29 @@ public:
     }
   }
 
+  static void add(const uint8_t *mac)
+  {
+    if (!sleepyInbox || sleepyInboxCount >= SLEEPY_PEER_LIST_SIZE)
+      return;
+    SleepyPeerInbox &entry = sleepyInbox[sleepyInboxCount];
+    entry.isSet = false;
+    memcpy(entry.mac, mac, MAC_SIZE_BYTES);
+    sleepyInboxCount++;
+  }
+
+  static void remove(const uint8_t *mac)
+  {
+    for (size_t i = 0; i < sleepyInboxCount; i++)
+    {
+      if (memcmp(sleepyInbox[i].mac, mac, MAC_SIZE_BYTES) != 0)
+        continue;
+      for (size_t j = i; j + 1 < sleepyInboxCount; j++)
+        sleepyInbox[j] = sleepyInbox[j + 1];
+      sleepyInboxCount--;
+      return;
+    }
+  }
+
   static bool set(uint8_t mac[MAC_SIZE_BYTES], const char text[MQTT_MESSAGE_TEXT_PAYLOAD_SIZE])
   {
     for (size_t i = 0; i < sleepyInboxCount; i++)

@@ -101,6 +101,8 @@ static bool sendRequest(HttpDispatcherQueueItem *httpDispatcherQueueItem)
   esp_http_client_delete_header(httpDispatcherClient, "Authorization");
   esp_http_client_set_post_field(httpDispatcherClient, NULL, 0);
 
+  char post_data[2048] = {0};
+
   while (attempt < MAX_RETRIES)
   {
     switch (httpDispatcherQueueItem->requestKind)
@@ -136,7 +138,6 @@ static bool sendRequest(HttpDispatcherQueueItem *httpDispatcherQueueItem)
       else
         url += "/api/subscriptions/send";
 
-      char post_data[2048] = {0};
       ArduinoJson::JsonDocument doc;
       doc["title"] = httpDispatcherQueueItem->payload.notificationSendPayload.title;
       doc["body"] = httpDispatcherQueueItem->payload.notificationSendPayload.body;

@@ -15,6 +15,7 @@
 #include "preferences/Grafana.h"
 #include "EspNowMessageQueue.h"
 #include "SleepyInbox.h"
+#include "PeerUtils.h"
 #include "Wol.h"
 
 enum MessageType
@@ -286,16 +287,7 @@ void initPeers()
   for (size_t i = 0; i < peerData->peerCount; i++)
   {
     auto &peer = peerData->peerList[i];
-    esp_now_peer_info_t peerInfo{};
-    peerInfo.channel = espNowData->channel;
-    peerInfo.encrypt = true;
-    memcpy(peerInfo.peer_addr, peer.mac, MAC_SIZE_BYTES);
-    memcpy(peerInfo.lmk, peer.lmk, ESP_NOW_KEY_SIZE_BYTES);
-    if (esp_now_add_peer(&peerInfo) != ESP_OK)
-    {
-      Serial.println("ESP-NOW: Cannot add peer");
-      return;
-    }
+    registerPeer(peer.mac, peer.lmk, espNowData->channel);
   }
 }
 
@@ -306,16 +298,7 @@ void initSleepyPeers()
   for (size_t i = 0; i < sleepyPeerData->sleepyPeerCount; i++)
   {
     auto &sleepyPeer = sleepyPeerData->sleepyPeerList[i];
-    esp_now_peer_info_t peerInfo{};
-    peerInfo.channel = espNowData->channel;
-    peerInfo.encrypt = true;
-    memcpy(peerInfo.peer_addr, sleepyPeer.mac, MAC_SIZE_BYTES);
-    memcpy(peerInfo.lmk, sleepyPeer.lmk, ESP_NOW_KEY_SIZE_BYTES);
-    if (esp_now_add_peer(&peerInfo) != ESP_OK)
-    {
-      Serial.println("ESP-NOW: Cannot add peer");
-      return;
-    }
+    registerPeer(sleepyPeer.mac, sleepyPeer.lmk, espNowData->channel);
   }
 }
 

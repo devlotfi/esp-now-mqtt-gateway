@@ -5,6 +5,7 @@
 #include "Properties.h"
 #include "Vars.h"
 #include "Api.h"
+#include "PeerUtils.h"
 #include "Lookup.h"
 #include "Mqtt.h"
 #include "EspNow.h"
@@ -80,10 +81,6 @@ void setup()
   Serial.println("NETWORK-INTERFACE: Setup started");
   setupNetwork();
   Serial.println("NETWORK-INTERFACE: Setup completed");
-
-  Serial.println("NTP-UPDATER: Setup started");
-  initNtpUpdateTask();
-  Serial.println("NTP-UPDATER: Setup completed");
 
   // http dispatcher task
   Serial.println("HTTP-DISPATCHER: Init task");

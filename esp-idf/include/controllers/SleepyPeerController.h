@@ -13,6 +13,8 @@
 #include "preferences/SleepyPeer.h"
 #include "Lookup.h"
 #include "EspNow.h"
+#include "PeerUtils.h"
+#include "SleepyInbox.h"
 
 class SleepyPeerController
 {
@@ -46,8 +48,7 @@ public:
 
   static void addSleepyPeer(AsyncWebServerRequest *request, ArduinoJson::JsonVariant &json)
   {
-    if (
-        !json["name"].is<const char *>() ||
+    if (!json["name"].is<const char *>() ||
         !json["mac"].is<const char *>() ||
         !json["lmk"].is<const char *>() ||
         !json["commandTopic"].is<const char *>() ||
@@ -56,105 +57,76 @@ public:
       request->send(400, "application/json", "{\"error\":\"INVALID_REQUEST\"}");
       return;
     }
-    const char *name = json["name"].as<const char *>();
-    const char *macStr = json["mac"].as<const char *>();
-    const char *lmkStr = json["lmk"].as<const char *>();
-    const char *commandTopic = json["commandTopic"].as<const char *>();
-    const char *dataTopic = json["dataTopic"].as<const char *>();
-    if (!isValidEspNowKey(lmkStr) || !isUnicastMacAddress(macStr))
+    const char *name = json["name"];
+    const char *macStr = json["mac"];
+    const char *lmkStr = json["lmk"];
+    const char *commandTopic = json["commandTopic"];
+    const char *dataTopic = json["dataTopic"];
+    if (!isValidEspNowKey(lmkStr) || !isUnicastMacAddress(macStr) ||
+        strlen(commandTopic) >= TOPIC_SIZE || strlen(dataTopic) >= TOPIC_SIZE)
     {
       request->send(400, "application/json", "{\"error\":\"INVALID_REQUEST\"}");
       return;
     }
 
-    EspNowData *espNowData = loadEspNowData();
-    SleepyPeerData *sleepyPeerData = loadSleepyPeerData();
+    SleepyPeerData *data = loadSleepyPeerData();
+    SleepyPeer peer{};
+    strlcpy(peer.name, name, NAME_SIZE);
+    uuid(peer.id);
+    macStringToBytes(macStr, peer.mac);
+    keyHexToBytes(lmkStr, peer.lmk);
+    strlcpy(peer.commandTopic, commandTopic, TOPIC_SIZE);
+    strlcpy(peer.dataTopic, dataTopic, TOPIC_SIZE);
 
-    // check existing
-    if (sleepyPeerData->sleepyPeerCount >= PEER_LIST_SIZE)
+    bool exists = macInUse(peer.mac);
+    for (size_t i = 0; i < data->sleepyPeerCount; i++)
+      exists |= strcmp(data->sleepyPeerList[i].name, peer.name) == 0;
+    if (exists)
+    {
+      request->send(403, "application/json", "{\"error\":\"EXISTS\"}");
+      return;
+    }
+    if (data->sleepyPeerCount >= SLEEPY_PEER_LIST_SIZE || !hasFreeEncryptedSlot())
     {
       request->send(500, "application/json", "{\"error\":\"MAX_PEERS_REACHED\"}");
       return;
     }
-    for (size_t i = 0; i < sleepyPeerData->sleepyPeerCount; i++)
+    if (!registerPeer(peer.mac, peer.lmk, loadEspNowData()->channel))
     {
-      auto &peer = sleepyPeerData->sleepyPeerList[i];
-      char macStrItem[18];
-      macBytesToString(peer.mac, macStrItem);
-      if (strcmp(peer.name, name) == 0 || strcmp(macStrItem, macStr) == 0)
-      {
-        request->send(403, "application/json", "{\"error\":\"EXISTS\"}");
-        return;
-      }
+      request->send(500, "application/json", "{\"error\":\"ESP_NOW_ERROR\"}");
+      return;
     }
 
-    // saving in NVS
-    SleepyPeer sleepyPeer;
-    strlcpy(sleepyPeer.name, name, NAME_SIZE - 1);
-    uuid(sleepyPeer.id);
-    macStringToBytes(macStr, sleepyPeer.mac);
-    keyHexToBytes(lmkStr, sleepyPeer.lmk);
-    strlcpy(sleepyPeer.commandTopic, commandTopic, TOPIC_SIZE - 1);
-    strlcpy(sleepyPeer.dataTopic, dataTopic, TOPIC_SIZE - 1);
-
-    sleepyPeerData->sleepyPeerList[sleepyPeerData->sleepyPeerCount] = sleepyPeer;
-    sleepyPeerData->sleepyPeerCount++;
-    saveSleepyPeerData(sleepyPeerData);
-
-    // esp-now
-    esp_now_peer_info_t peerInfo{};
-    peerInfo.channel = espNowData->channel;
-    peerInfo.encrypt = true;
-    memcpy(peerInfo.peer_addr, sleepyPeer.mac, MAC_SIZE_BYTES);
-    memcpy(peerInfo.lmk, sleepyPeer.lmk, ESP_NOW_KEY_SIZE_BYTES);
-    if (esp_now_add_peer(&peerInfo) != ESP_OK)
-    {
-      Serial.println("ESP-NOW: Cannot add sleepy peer");
-    }
-    // topicSet.init(sleepyPeerData);
-    // topicToMacsMap.init(sleepyPeerData);
+    data->sleepyPeerList[data->sleepyPeerCount++] = peer;
+    saveSleepyPeerData(data);
+    sleepyInbox.add(peer.mac);
+    if (mqttClient && mqttConnected)
+      esp_mqtt_client_subscribe(mqttClient, peer.commandTopic, 1);
     request->send(200);
   }
 
   static void deleteSleepyPeer(AsyncWebServerRequest *request)
   {
-    String idStr = request->pathArg(0);
-    const char *id = idStr.c_str();
+    String id = request->pathArg(0);
+    SleepyPeerData *data = loadSleepyPeerData();
 
-    SleepyPeerData *sleepyPeerData = loadSleepyPeerData();
-    bool found = false;
-
-    for (size_t i = 0; i < sleepyPeerData->sleepyPeerCount; i++)
+    for (size_t i = 0; i < data->sleepyPeerCount; i++)
     {
-      if (strcmp(sleepyPeerData->sleepyPeerList[i].id, id) == 0)
-      {
-        esp_err_t del_status = esp_now_del_peer(sleepyPeerData->sleepyPeerList[i].mac);
-        if (del_status != ESP_OK)
-        {
-          Serial.println("Missing peer in esp-now while deleting");
-        }
+      if (id != data->sleepyPeerList[i].id)
+        continue;
 
-        for (size_t j = i; j < (size_t)sleepyPeerData->sleepyPeerCount - 1; j++)
-        {
-          sleepyPeerData->sleepyPeerList[j] = sleepyPeerData->sleepyPeerList[j + 1];
-        }
+      SleepyPeer removed = data->sleepyPeerList[i];
+      esp_now_del_peer(removed.mac);
+      for (size_t j = i; j + 1 < data->sleepyPeerCount; j++)
+        data->sleepyPeerList[j] = data->sleepyPeerList[j + 1];
+      data->sleepyPeerCount--;
 
-        sleepyPeerData->sleepyPeerCount--;
-        found = true;
-        break;
-      }
-    }
-
-    if (found)
-    {
-      saveSleepyPeerData(sleepyPeerData);
-      // topicSet.init(sleepyPeerData);
-      // topicToMacsMap.init(sleepyPeerData);
+      saveSleepyPeerData(data);
+      sleepyInbox.remove(removed.mac);
+      unsubscribeIfUnused(removed.commandTopic);
       request->send(200);
+      return;
     }
-    else
-    {
-      request->send(404, "application/json", "{\"error\":\"NOT_FOUND\"}");
-    }
+    request->send(404, "application/json", "{\"error\":\"NOT_FOUND\"}");
   }
 };

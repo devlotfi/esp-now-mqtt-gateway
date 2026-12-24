@@ -1,79 +1,18 @@
 #pragma once
 
-#include <AsyncTCP.h>
 #include <WiFi.h>
 #include <ETH.h>
-#include <NTPClient.h>
+#include "esp_sntp.h"
 #include "preferences/Network.h"
 #include "preferences/Timezone.h"
 #include "Mqtt.h"
 #include "Led.h"
 #include "Vars.h"
+#include "Utils.h"
 
-#define NTP_UPDATE_TASK_STACK_SIZE 4096
-#define NTP_UPDATE_INTERVAL_MS 60000
-
-static NTPClient timeClient(networkUDP, "pool.ntp.org", 0, 60000);
-
-static void ntpUpdateTask(void *pvParameters)
+static void onTimeSync(struct timeval *tv)
 {
-  for (;;)
-  {
-    if (ethernetConnected)
-    {
-      timeClient.update();
-    }
-
-    vTaskDelay(pdMS_TO_TICKS(NTP_UPDATE_INTERVAL_MS));
-  }
-}
-
-// Call once from setup().
-void initNtpUpdateTask()
-{
-  xTaskCreatePinnedToCoreWithCaps(
-      ntpUpdateTask,
-      "ntp_update_worker",
-      NTP_UPDATE_TASK_STACK_SIZE,
-      nullptr,
-      1,
-      nullptr,
-      tskNO_AFFINITY,
-      MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-}
-
-void syncTime()
-{
-  Serial.println("NTP: Syncing time...");
-
-  TimezoneData *timezoneData = loadTimezoneData();
-
-  // Keep the system clock in UTC
-  timeClient.setTimeOffset(0);
-  timeClient.begin();
-
-  while (!timeClient.forceUpdate())
-  {
-    Serial.println("NTP: Waiting for sync...");
-    delay(2000);
-  }
-
-  time_t epoch = timeClient.getEpochTime();
-
-  struct timeval tv = {
-      .tv_sec = epoch,
-      .tv_usec = 0,
-  };
-
-  settimeofday(&tv, nullptr);
-
-  // Configure local timezone
-  setenv("TZ", timezoneData->timezonePosix, 1);
-  tzset();
-  Serial.printf("POSIX TZ: %s\n", timezoneData->timezonePosix);
-
   ntpSynced = true;
-
   printCurrentTime();
 }
 
@@ -94,25 +33,19 @@ void WiFiEvent(arduino_event_id_t event)
     Serial.print("ETH: IP -> ");
     Serial.println(ETH.localIP());
     ethernetConnected = true;
-    updateLed();
-    syncTime();
+    sntp_set_time_sync_notification_cb(onTimeSync);
+    configTzTime(loadTimezoneData()->timezonePosix, "pool.ntp.org");
     if (!mqttStarted)
     {
-      Serial.println("MQTT: Starting client...");
       startMqtt();
       mqttStarted = true;
-      updateLed();
     }
+    updateLed();
     break;
 
   case ARDUINO_EVENT_ETH_DISCONNECTED:
-    Serial.println("ETH: Link down");
-    ethernetConnected = false;
-    updateLed();
-    break;
-
   case ARDUINO_EVENT_ETH_STOP:
-    Serial.println("ETH: Stopped");
+    Serial.println("ETH: Down");
     ethernetConnected = false;
     updateLed();
     break;
@@ -122,34 +55,18 @@ void WiFiEvent(arduino_event_id_t event)
   }
 }
 
+void beginEthernet()
+{
+  ETH.begin(ETH_PHY_W5500, 1, WIZNET_CS_PIN, WIZNET_INT_PIN, WIZNET_RESET_PIN, SPI2_HOST,
+            WIZNET_SCLK_PIN, WIZNET_MISO_PIN, WIZNET_MOSI_PIN);
+
+  NetworkData *n = loadNetworkData();
+  if (n->ipAssignment == IPAssignment::STATIC)
+    ETH.config(IPAddress(n->ip), IPAddress(n->gateway), IPAddress(n->subnet), IPAddress(n->dns));
+}
+
 void setupNetwork()
 {
-  NetworkData *networkData = loadNetworkData();
-
   Network.onEvent(WiFiEvent);
-
-  ETH.begin(
-      ETH_PHY_W5500,
-      1,
-      WIZNET_CS_PIN,
-      WIZNET_INT_PIN,
-      WIZNET_RESET_PIN,
-      SPI2_HOST,
-      WIZNET_SCLK_PIN,
-      WIZNET_MISO_PIN,
-      WIZNET_MOSI_PIN);
-
-  if (networkData->ipAssignment == IPAssignment::STATIC)
-  {
-    IPAddress ip(networkData->ip);
-    IPAddress gateway(networkData->gateway);
-    IPAddress subnet(networkData->subnet);
-    IPAddress dns(networkData->dns);
-
-    ETH.config(ip, gateway, subnet, dns);
-  }
-  else
-  {
-    Serial.println("NETWORK-INTERFACE: Using DHCP");
-  }
+  beginEthernet();
 }
