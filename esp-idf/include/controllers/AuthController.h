@@ -36,10 +36,13 @@ public:
     AsyncJsonResponse *response = new AsyncJsonResponse();
     JsonObject root = response->getRoot().to<JsonObject>();
 
-    char token[256];
-    generateToken(token, sizeof(token));
+    char token[256] = {0};
+    if (!generateToken(token, sizeof(token)))
+    {
+      request->send(500, "application/json", "{\"error\":\"INTERNAL_ERROR\"}");
+      return;
+    }
     root["token"] = token;
-
     response->setLength();
     request->send(response);
   }

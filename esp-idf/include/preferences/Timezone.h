@@ -20,7 +20,7 @@ void saveTimezoneData(const TimezoneData *data)
   if (written != sizeof(TimezoneData))
     return;
   if (!timezoneDataCache)
-    timezoneDataCache = (TimezoneData *)heap_caps_malloc(sizeof(TimezoneData), MALLOC_CAP_SPIRAM);
+    timezoneDataCache = (TimezoneData *)heap_caps_calloc(1, sizeof(TimezoneData), MALLOC_CAP_SPIRAM);
   if (timezoneDataCache)
     memcpy(timezoneDataCache, data, sizeof(TimezoneData));
 }
@@ -30,11 +30,15 @@ TimezoneData *loadTimezoneData()
   if (timezoneDataCache)
     return timezoneDataCache;
 
-  timezoneDataCache = (TimezoneData *)heap_caps_malloc(sizeof(TimezoneData), MALLOC_CAP_SPIRAM);
+  timezoneDataCache = (TimezoneData *)heap_caps_calloc(1, sizeof(TimezoneData), MALLOC_CAP_SPIRAM);
   if (!timezoneDataCache)
     return nullptr;
   timezoneDataCache->isSet = false;
   strlcpy(timezoneDataCache->timezonePosix, "UTC0", TIMEZONE_POSIX_SIZE);
   preferences.getBytes("timezone_data", timezoneDataCache, sizeof(TimezoneData));
+
+  TERMINATE(timezoneDataCache->iana);
+  TERMINATE(timezoneDataCache->timezonePosix);
+
   return timezoneDataCache;
 }

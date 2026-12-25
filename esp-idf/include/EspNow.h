@@ -83,15 +83,54 @@ struct __attribute__((packed)) EspNowMessage
   } payload;
 };
 
+static const EspNowMessage *sanitizeFrame(const uint8_t *data)
+{
+  static EspNowMessage f;
+  memcpy(&f, data, sizeof(f));
+  switch (f.type)
+  {
+  case TEXT_MESSAGE:
+    TERMINATE(f.payload.mqttEspNowMessage.topic);
+    TERMINATE(f.payload.mqttEspNowMessage.text);
+    break;
+  case NOTIFICATION_MESSAGE:
+    TERMINATE(f.payload.notificationEspNowMessage.title);
+    TERMINATE(f.payload.notificationEspNowMessage.body);
+    break;
+  case SLEEPY_DATA_MESSAGE:
+    TERMINATE(f.payload.sleepyDataEspNowMessage.text);
+    break;
+  case METRIC_MESSAGE:
+    TERMINATE(f.payload.metricEspNowMessage.body);
+    break;
+  default:
+    break;
+  }
+  return &f;
+}
+
 void onReceive(const esp_now_recv_info_t *info, const uint8_t *data, int len)
 {
-  if (!data || len != sizeof(EspNowMessage))
+  if (!info || !data || len != sizeof(EspNowMessage))
   {
     Serial.println("ESP-NOW: Invalid frame size");
     return;
   }
 
-  const EspNowMessage *msg = reinterpret_cast<const EspNowMessage *>(data);
+  // reject broadcast and multicast frames
+  if (info->des_addr[0] & 0x01)
+    return;
+
+  // reject senders that aren't in either peer list
+  if (!macInUse(info->src_addr))
+  {
+    char macStr[MAC_SIZE_STRING];
+    macBytesToString(info->src_addr, macStr);
+    Serial.printf("ESP-NOW: Ignored unknown sender %s\n", macStr);
+    return;
+  }
+
+  const EspNowMessage *msg = sanitizeFrame(data);
 
   switch (msg->type)
   {

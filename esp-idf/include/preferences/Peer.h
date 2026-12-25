@@ -29,7 +29,7 @@ void savePeerData(const PeerData *data)
   if (written != sizeof(PeerData))
     return;
   if (!peerDataCache)
-    peerDataCache = (PeerData *)heap_caps_malloc(sizeof(PeerData), MALLOC_CAP_SPIRAM);
+    peerDataCache = (PeerData *)heap_caps_calloc(1, sizeof(PeerData), MALLOC_CAP_SPIRAM);
   if (peerDataCache)
     memcpy(peerDataCache, data, sizeof(PeerData));
 }
@@ -39,10 +39,23 @@ PeerData *loadPeerData()
   if (peerDataCache)
     return peerDataCache;
 
-  peerDataCache = (PeerData *)heap_caps_malloc(sizeof(PeerData), MALLOC_CAP_SPIRAM);
+  peerDataCache = (PeerData *)heap_caps_calloc(1, sizeof(PeerData), MALLOC_CAP_SPIRAM);
   if (!peerDataCache)
     return nullptr;
   peerDataCache->peerCount = 0;
   preferences.getBytes("peer_data", peerDataCache, sizeof(PeerData));
+
+  if (peerDataCache->peerCount > PEER_LIST_SIZE)
+    peerDataCache->peerCount = 0;
+  for (auto &p : peerDataCache->peerList)
+  {
+    TERMINATE(p.id);
+    TERMINATE(p.name);
+    if (p.topicCount > TOPIC_LIST_SIZE)
+      p.topicCount = 0;
+    for (auto &topic : p.topicList)
+      TERMINATE(topic);
+  }
+
   return peerDataCache;
 }

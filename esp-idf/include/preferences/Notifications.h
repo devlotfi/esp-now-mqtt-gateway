@@ -20,7 +20,7 @@ void saveNotificationsData(const NotificationsData *data)
   if (written != sizeof(NotificationsData))
     return;
   if (!notificationsDataCache)
-    notificationsDataCache = (NotificationsData *)heap_caps_malloc(sizeof(NotificationsData), MALLOC_CAP_SPIRAM);
+    notificationsDataCache = (NotificationsData *)heap_caps_calloc(1, sizeof(NotificationsData), MALLOC_CAP_SPIRAM);
   if (notificationsDataCache)
     memcpy(notificationsDataCache, data, sizeof(NotificationsData));
 }
@@ -30,10 +30,14 @@ NotificationsData *loadNotificationsData()
   if (notificationsDataCache)
     return notificationsDataCache;
 
-  notificationsDataCache = (NotificationsData *)heap_caps_malloc(sizeof(NotificationsData), MALLOC_CAP_SPIRAM);
+  notificationsDataCache = (NotificationsData *)heap_caps_calloc(1, sizeof(NotificationsData), MALLOC_CAP_SPIRAM);
   if (!notificationsDataCache)
     return nullptr;
   notificationsDataCache->isSet = false;
   preferences.getBytes("notif_data", notificationsDataCache, sizeof(NotificationsData));
+
+  TERMINATE(notificationsDataCache->apiUrl);
+  TERMINATE(notificationsDataCache->apiSecret);
+
   return notificationsDataCache;
 }

@@ -49,7 +49,7 @@ public:
     }
     const char *apiUrl = json["apiUrl"].as<const char *>();
     const char *apiSecret = json["apiSecret"].as<const char *>();
-    if (!isValidUrl(apiUrl))
+    if (!isValidUrl(apiUrl) || strlen(apiSecret) >= NOTIFICATIONS_API_SECRET_SIZE)
     {
       request->send(400, "application/json", "{\"error\":\"INVALID_REQUEST\"}");
       return;
@@ -59,8 +59,8 @@ public:
 
     // saving in NVS
     notificationsData->isSet = true;
-    strncpy(notificationsData->apiUrl, apiUrl, NOTIFICATIONS_API_URL_SIZE);
-    strncpy(notificationsData->apiSecret, apiSecret, NOTIFICATIONS_API_SECRET_SIZE);
+    strlcpy(notificationsData->apiUrl, apiUrl, NOTIFICATIONS_API_URL_SIZE);
+    strlcpy(notificationsData->apiSecret, apiSecret, NOTIFICATIONS_API_SECRET_SIZE);
 
     saveNotificationsData(notificationsData);
     request->send(200);

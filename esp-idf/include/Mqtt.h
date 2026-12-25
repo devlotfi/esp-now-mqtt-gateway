@@ -218,15 +218,18 @@ static void startMqtt()
 
   strlcpy(url, mqttData->url, MQTT_URL_SIZE);
   strlcpy(clientId, mqttData->clientId, MQTT_CLIENT_ID_SIZE);
-  strlcpy(username, mqttData->username, MQTT_USERNAME_SIZE);
-  strlcpy(password, mqttData->password, MQTT_PASSWORD_SIZE);
 
   esp_mqtt_client_config_t cfg = {};
   cfg.broker.verification.crt_bundle_attach = esp_crt_bundle_attach;
   cfg.broker.address.uri = url;
   cfg.credentials.client_id = clientId;
-  cfg.credentials.username = username;
-  cfg.credentials.authentication.password = password;
+  if (mqttData->useAuth)
+  {
+    strlcpy(username, mqttData->username, MQTT_USERNAME_SIZE);
+    strlcpy(password, mqttData->password, MQTT_PASSWORD_SIZE);
+    cfg.credentials.username = username;
+    cfg.credentials.authentication.password = password;
+  }
 
   mqttClient = esp_mqtt_client_init(&cfg);
   esp_mqtt_client_register_event(mqttClient,

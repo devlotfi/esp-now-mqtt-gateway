@@ -101,7 +101,7 @@ static bool sendRequest(HttpDispatcherQueueItem *httpDispatcherQueueItem)
   esp_http_client_delete_header(httpDispatcherClient, "Authorization");
   esp_http_client_set_post_field(httpDispatcherClient, NULL, 0);
 
-  char post_data[2048] = {0};
+  char post_data[3072] = {0};
 
   while (attempt < MAX_RETRIES)
   {
@@ -141,13 +141,20 @@ static bool sendRequest(HttpDispatcherQueueItem *httpDispatcherQueueItem)
       ArduinoJson::JsonDocument doc;
       doc["title"] = httpDispatcherQueueItem->payload.notificationSendPayload.title;
       doc["body"] = httpDispatcherQueueItem->payload.notificationSendPayload.body;
+
+      size_t length = ArduinoJson::measureJson(doc);
+      if (length >= sizeof(post_data))
+      {
+        Serial.println("HTTP: notification too large, dropping");
+        return false;
+      }
       ArduinoJson::serializeJson(doc, post_data, sizeof(post_data));
 
       esp_http_client_set_url(httpDispatcherClient, url.c_str());
       esp_http_client_set_method(httpDispatcherClient, HTTP_METHOD_POST);
       esp_http_client_set_header(httpDispatcherClient, "x-api-key", notificationsData->apiSecret);
       esp_http_client_set_header(httpDispatcherClient, "Content-Type", "application/json");
-      esp_http_client_set_post_field(httpDispatcherClient, post_data, strlen(post_data));
+      esp_http_client_set_post_field(httpDispatcherClient, post_data, length);
       break;
     }
     case RequestKind::GRAFANA_METRIC:

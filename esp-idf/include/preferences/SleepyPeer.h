@@ -29,7 +29,7 @@ void saveSleepyPeerData(const SleepyPeerData *data)
   if (written != sizeof(SleepyPeerData))
     return;
   if (!sleepyPeerDataCache)
-    sleepyPeerDataCache = (SleepyPeerData *)heap_caps_malloc(sizeof(SleepyPeerData), MALLOC_CAP_SPIRAM);
+    sleepyPeerDataCache = (SleepyPeerData *)heap_caps_calloc(1, sizeof(SleepyPeerData), MALLOC_CAP_SPIRAM);
   if (sleepyPeerDataCache)
     memcpy(sleepyPeerDataCache, data, sizeof(SleepyPeerData));
 }
@@ -39,10 +39,21 @@ SleepyPeerData *loadSleepyPeerData()
   if (sleepyPeerDataCache)
     return sleepyPeerDataCache;
 
-  sleepyPeerDataCache = (SleepyPeerData *)heap_caps_malloc(sizeof(SleepyPeerData), MALLOC_CAP_SPIRAM);
+  sleepyPeerDataCache = (SleepyPeerData *)heap_caps_calloc(1, sizeof(SleepyPeerData), MALLOC_CAP_SPIRAM);
   if (!sleepyPeerDataCache)
     return nullptr;
   sleepyPeerDataCache->sleepyPeerCount = 0;
   preferences.getBytes("epy_peer_data", sleepyPeerDataCache, sizeof(SleepyPeerData));
+
+  if (sleepyPeerDataCache->sleepyPeerCount > SLEEPY_PEER_LIST_SIZE)
+    sleepyPeerDataCache->sleepyPeerCount = 0;
+  for (auto &p : sleepyPeerDataCache->sleepyPeerList)
+  {
+    TERMINATE(p.id);
+    TERMINATE(p.name);
+    TERMINATE(p.commandTopic);
+    TERMINATE(p.dataTopic);
+  }
+
   return sleepyPeerDataCache;
 }

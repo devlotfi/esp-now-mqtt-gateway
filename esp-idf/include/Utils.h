@@ -8,6 +8,9 @@
 #include "Properties.h"
 #include "Validation.h"
 
+// only for real char arrays, not pointers
+#define TERMINATE(field) (field)[sizeof(field) - 1] = '\0'
+
 void printCurrentTime()
 {
   time_t now = time(nullptr);
